@@ -38,8 +38,10 @@ class TicketServiceTest {
         when(repository.save(any(Ticket.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(aiClient.classify(any(), any())).thenThrow(new RuntimeException("AI unavailable"));
         var response = service.create(new CreateTicketRequest("Help", "Need assistance", "a@example.com"));
-        assertThat(response.id()).isNotNull();
+        // UUID generation belongs to the JPA persistence lifecycle and is not simulated by this unit-test mock.
         assertThat(response.category()).isEqualTo("UNCLASSIFIED");
+        assertThat(response.priority()).isEqualTo("MEDIUM");
+        verify(repository, times(2)).save(any(Ticket.class));
         verify(auditRepository).save(argThat(event -> event.getEventType().equals("AI_CLASSIFICATION_FAILED")));
     }
 
