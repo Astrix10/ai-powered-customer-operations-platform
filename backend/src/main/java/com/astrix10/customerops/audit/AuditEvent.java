@@ -6,14 +6,15 @@ import java.util.UUID;
 
 /** Immutable record of an important ticket workflow event. */
 @Entity
-@Table(name = "audit_events", indexes = @Index(name = "idx_audit_ticket_created", columnList = "ticketId,createdAt"))
+@Table(name = "audit_events",
+       indexes = @Index(name = "idx_audit_ticket_created", columnList = "ticket_id, created_at"))
 public class AuditEvent {
     @Id @GeneratedValue private UUID id;
-    @Column(nullable = false) private UUID ticketId;
-    @Column(nullable = false, length = 60) private String eventType;
+    @Column(name = "ticket_id", nullable = false) private UUID ticketId;
+    @Column(name = "event_type", nullable = false, length = 60) private String eventType;
     @Column(nullable = false, length = 120) private String actor;
     @Column(nullable = false, length = 1000) private String details;
-    @Column(nullable = false, updatable = false) private Instant createdAt = Instant.now();
+    @Column(name = "created_at", nullable = false, updatable = false) private Instant createdAt = Instant.now();
     protected AuditEvent() {}
     public AuditEvent(UUID ticketId, String eventType, String actor, String details) {
         this.ticketId = ticketId; this.eventType = eventType; this.actor = actor; this.details = details;
