@@ -1,18 +1,46 @@
 package com.astrix10.customerops.ticket;
+
+import com.astrix10.customerops.ticket.dto.CreateTicketRequest;
+import com.astrix10.customerops.ticket.dto.TicketResponse;
+import com.astrix10.customerops.ticket.dto.UpdateTicketStatusRequest;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.UUID;
-/** Exposes ticket intake and lifecycle operations. */
-@RestController @RequestMapping("/api/tickets") @CrossOrigin(origins="http://localhost:5173")
+
+/** Exposes validated ticket intake, search and lifecycle operations. */
+@RestController
+@RequestMapping("/api/tickets")
+@CrossOrigin(origins = "http://localhost:5173")
 public class TicketController {
- private final TicketRepository repository;
- public TicketController(TicketRepository repository){this.repository=repository;}
- public record CreateTicketRequest(@NotBlank @Size(max=180) String subject,@NotBlank String description,@NotBlank @Email String customerEmail){}
- @PostMapping @ResponseStatus(HttpStatus.CREATED) public Ticket create(@Valid @RequestBody CreateTicketRequest r){return repository.save(new Ticket(r.subject(),r.description(),r.customerEmail()));}
- @GetMapping public List<Ticket> list(){return repository.findAll();}
- @GetMapping("/{id}") public Ticket get(@PathVariable UUID id){return repository.findById(id).orElseThrow(()->new TicketNotFoundException(id));}
- @PatchMapping("/{id}/status") public Ticket status(@PathVariable UUID id,@RequestParam String status){if(!List.of("OPEN","IN_PROGRESS","WAITING_FOR_CUSTOMER","RESOLVED","CLOSED").contains(status))throw new IllegalArgumentException("Unsupported status");Ticket t=get(id);t.setStatus(status);return repository.save(t);}
+    private final TicketService service;
+
+    public TicketController(TicketService service) {
+        this.service = service;
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public TicketResponse create(@Valid @RequestBody CreateTicketRequest request) {
+        return service.create(request);
+    }
+
+    @GetMapping
+    public List<TicketResponse> list(
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String search) {
+        return service.findAll(status, search);
+    }
+
+    @GetMapping("/{id}")
+    public TicketResponse get(@PathVariable UUID id) {
+        return service.findById(id);
+    }
+
+    @PatchMapping("/{id}/status")
+    public TicketResponse updateStatus(@PathVariable UUID id,
+            @Valid @RequestBody UpdateTicketStatusRequest request) {
+        return service.updateStatus(id, request.status());
+    }
 }
